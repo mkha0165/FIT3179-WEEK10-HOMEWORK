@@ -1,0 +1,102 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "description": "Area chart of total movie gross by genre over time",
+  "data": {
+    "url": "movies_clean.csv",
+    "format": {"type": "csv"}
+  },
+  "params": [
+    {
+      "name": "genreSelect",
+      "select": {
+        "type": "point", 
+        "fields": ["genre"]
+      },
+      "bind": "legend",
+      "value": [{"genre": "Drama"}, {"genre": "Action"}, {"genre": "Comedy"}]
+    }
+  ],
+  "transform": [
+    {
+      "aggregate": [
+        {"op": "sum", "field": "gross", "as": "total_gross"}
+      ],
+      "groupby": ["year", "genre"]
+    }
+  ],
+  "encoding": {
+    "x": {
+      "field": "year", 
+      "type": "ordinal", 
+      "title": "Year",
+      "axis": {
+        "labelAngle": 0,
+        "labelOverlap": true,
+        "tickCount": 10,
+        "grid": false
+      }
+    },
+    "y": {
+      "field": "total_gross",
+      "type": "quantitative",
+      "title": "Total Gross (USD)",
+      "axis": {
+        "format": "$,.0f",
+        "grid": true,
+        "tickCount": 8
+      }
+    },
+    "color": {
+      "field": "genre",
+      "type": "nominal",
+      "title": "Genre",
+      "legend": {
+        "orient": "right",
+        "titleFontSize": 14,
+        "labelFontSize": 12,
+        "symbolSize": 120
+      },
+      "scale": {
+        "scheme": "category10"
+      }
+    },
+    "opacity": {
+      "condition": {"param": "genreSelect", "value": 0.8},
+      "value": 0.2
+    },
+    "tooltip": [
+      {"field": "genre", "type": "nominal", "title": "Genre"},
+      {"field": "year", "type": "ordinal", "title": "Year"},
+      {"field": "total_gross", "type": "quantitative", "format": "$,.0f", "title": "Total Gross"}
+    ]
+  },
+  "mark": {
+    "type": "area",
+    "line": {
+      "color": "white",
+      "size": 1
+    },
+    "interpolate": "monotone"
+  },
+  "title": {
+    "text": "Movie Revenue Trends by Genre Over Time",
+    "subtitle": "Click on legend items to filter genres",
+    "anchor": "middle",
+    "fontSize": 16
+  },
+  "config": {
+    "view": {
+      "stroke": "transparent"
+    },
+    "axis": {
+      "titleFontSize": 14,
+      "labelFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "legend": {
+      "padding": 10
+    }
+  },
+  "width": 900,
+  "height": 500
+}

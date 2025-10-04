@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Movie Data Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/vega@5.22.1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5.2.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6.20.8"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #f5f5f5;
+    }
+    .dashboard-title {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #2c3e50;
+    }
+    .dashboard-subtitle {
+      text-align: center;
+      color: #7f8c8d;
+      margin-bottom: 40px;
+    }
+    .vis-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .chart-container {
+      background-color: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0px 2px 10px rgba(0,0,0,0.1);
+      width: 100%;
+    }
+    .chart-title {
+      text-align: center;
+      margin-bottom: 15px;
+      color: #2c3e50;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .loading {
+      text-align: center;
+      color: #666;
+      font-style: italic;
+    }
+    .error {
+      text-align: center;
+      color: #e74c3c;
+      background-color: #fadbd8;
+      padding: 10px;
+      border-radius: 4px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1 class="dashboard-title">Global Movie Data Dashboard</h1>
+  
+  <div class="vis-container">
+    <!-- Choropleth Map -->
+    <div class="chart-container">
+      <div id="map">
+      </div>
+    </div>
+
+    <!-- Area Chart -->
+    <div class="chart-container">
+      <div id="area-chart">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Function to load and embed visualizations
+    async function loadVisualizations() {
+      try {
+        console.log("Loading visualization specifications...");
+        
+        // Load both JSON specifications
+        const [mapResponse, areaChartResponse] = await Promise.all([
+          fetch('movies_map_spec.json'),
+          fetch('area_chart.json')
+        ]);
+
+        // Check if responses are OK
+        if (!mapResponse.ok) {
+          throw new Error(`Failed to load map specification: ${mapResponse.status}`);
+        }
+        if (!areaChartResponse.ok) {
+          throw new Error(`Failed to load area chart specification: ${areaChartResponse.status}`);
+        }
+
+        // Parse JSON responses
+        const mapSpec = await mapResponse.json();
+        const areaChartSpec = await areaChartResponse.json();
+
+        console.log("Specifications loaded successfully");
+        
+        // Remove loading messages
+        document.querySelectorAll('.loading').forEach(el => el.remove());
+
+        // Embedding both visualizations
+        const results = await Promise.all([
+          vegaEmbed("#map", mapSpec, {
+            mode: "vega-lite", 
+            actions: {
+              export: true,
+              source: false,
+              compiled: false,
+              editor: false
+            }
+          }),
+          vegaEmbed("#area-chart", areaChartSpec, {
+            mode: "vega-lite",
+            actions: {
+              export: true,
+              source: false,
+              compiled: false,
+              editor: false
+            }
+          })
+        ]);
+
+        console.log("Both visualizations embedded successfully");
+        
+        window.addEventListener('resize', () => {
+          results.forEach(result => {
+            result.view.resize().run();
+          });
+        });
+
+      } catch (error) {
+        console.error("Error loading visualizations:", error);
+        
+        // Show error messages
+        document.querySelectorAll('.loading').forEach(el => {
+          el.outerHTML = `<div class="error">Error loading visualization: ${error.message}</div>`;
+        });
+      }
+    }
+
+    // Function to check if required data files exist
+    async function checkDataFiles() {
+      const requiredFiles = ['country_aggregates.csv', 'movies_clean.csv'];
+      const checks = requiredFiles.map(async (file) => {
+        try {
+          const response = await fetch(file);
+          return { file, exists: response.ok };
+        } catch {
+          return { file, exists: false };
+        }
+      });
+
+      const results = await Promise.all(checks);
+      const missingFiles = results.filter(result => !result.exists);
+      
+      if (missingFiles.length > 0) {
+        console.warn('Missing data files:', missingFiles.map(f => f.file));
+        // You could show a warning to the user here if needed
+      }
+    }
+
+    // Initialize the dashboard when the page loads
+    document.addEventListener('DOMContentLoaded', async () => {
+      console.log("Initializing Movie Data Dashboard...");
+      
+      // Check for required data files
+      await checkDataFiles();
+      
+      // Load and embed visualizations
+      await loadVisualizations();
+    });
+  </script>
+</body>
+</html>
